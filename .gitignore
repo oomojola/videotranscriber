@@ -1,0 +1,5 @@
+/.gtm/
+env/
+private/
+*.pyc
+__pycache__/**
