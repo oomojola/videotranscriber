@@ -86,5 +86,6 @@ class VideoFrameReader:
                         lastframe = frame
                 logger.info(f"Frame -> {frame_number}[{delta_sum} <> {delta_pixels} <> {delta_frac*100}]")
         finally:
+            frames.stdout.close()
             logger.info("Last Framer Number ->{}",frame_number)
             
