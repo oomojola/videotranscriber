@@ -5,11 +5,10 @@ from dataclasses import dataclass
 from loguru import logger
 import ffmpeg
 
-from .io import Rect
+from .io import Rect,VideoFrame
 import numpy as np
 from imgcat import imgcat
 from PIL import Image, ImageOps
-
 
 
 @dataclass
@@ -23,6 +22,8 @@ class VideoFrameReader:
     limit:int = 5000000
     delta_fraction:float = 0.10
     preview:bool = False
+    start_at:str|None = None
+    end_at:str|None = None
     
     def run(self):
         """
@@ -33,9 +34,15 @@ class VideoFrameReader:
         width = int(video_stream['width'])
         height = int(video_stream['height'])
         logger.info(f"Video Size -> {width}x{height}")
-            
-        pipeline =( ffmpeg.input(self.file,r=1,vsync=0) 
-                 .filter("select","not(mod(n,24))")
+        opts:dict[str,Any] = {"vsync":0} 
+        if self.start_at:
+            opts["ss"] = self.start_at
+        if self.end_at:
+            opts["to"] = self.end_at
+
+        # Extract 1 frame per second
+        pipeline =( ffmpeg.input(self.file,r=1,**opts) 
+                   #.filter("select","not(mod(n,24))")
                  )
         if self.crop:
             # Resolve the width and height  using th eactual video size information
@@ -51,7 +58,8 @@ class VideoFrameReader:
         frames = pipeline.run_async(pipe_stdout=True)
         frame_number = 0;
         lastframe =  None
-         
+        start_timestamp = 0  # start time of the input video
+        in_framerate = 1 # number of frames per second from input 
         try:
             for frame_number in range(0,self.limit):
                 in_bytes= frames.stdout.read(int(frame_size))
@@ -76,7 +84,8 @@ class VideoFrameReader:
                             #logger.debug("\rNot enough change  < {} |",delta_frac)
                             continue
                         # Want the grayscale  image
-                        yield frame
+                        yield VideoFrame(data=frame,timestamp=start_timestamp +in_framerate*frame_number,
+                                         frame_number=frame_number)
                         if self.preview:
                             img =Image.frombytes("L",(width,height),in_bytes)
                             imgcat(img)

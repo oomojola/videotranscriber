@@ -3,6 +3,8 @@ from typing import Optional,Any
 from dataclasses import dataclass
 from pydantic import BaseModel,StrictInt
 
+import numpy as np
+
 
 
 class Rect(BaseModel):
@@ -55,6 +57,13 @@ class Rect(BaseModel):
 
 
 
+@dataclass
+class VideoFrame:
+    data:np.ndarray
+    timestamp:float # seconds  
+    frame_number:int
 
 
-__all__ = ["Rect"]
+
+
+__all__ = ["Rect","VideoFrame"]

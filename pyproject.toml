@@ -20,6 +20,9 @@ python-doctr = {extras = ["contib", "html", "torch", "viz"], version = "^0.10.0"
 imgcat = "0.5.0"
 numpy = "<2"
 ffmpeg-python = "0.2.0"
+python-multipart = "^0.0.17"
+uuid7 = "^0.1.0"
+typer = "^0.13.1"
 
 
 
