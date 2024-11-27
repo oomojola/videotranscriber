@@ -90,6 +90,9 @@ class VideoFrameReader:
                             img =Image.frombytes("L",(width,height),in_bytes)
                             imgcat(img)
                         lastframe =  frame
+                    else:
+                        yield VideoFrame(data=frame,timestamp=start_timestamp+in_framerate*frame_number,
+                                         frame_number=frame_number)
                 finally:
                     if lastframe is None:
                         lastframe = frame

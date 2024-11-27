@@ -5,6 +5,7 @@ from typing import Optional,Annotated
 import typer
 from loguru import logger
 from xml.etree import ElementTree as ET
+import pandas as pd
 
 
 from .processor import VideoFrameReader,Rect,FrameOcrProcessor,FrameText
@@ -40,15 +41,26 @@ def execute_index_job(file:Path,
     ocr_pin = ocr_proc.run()
     ocr_pin.send(None)
     outf:io.IOBase|None = None
-    if output:
-        outf = open(output,"w")
     html_output = output.suffix  == ".html" if output else False
-    root,body = FrameText.start_page()
+    parquet_output = output.suffix == ".parquet" if output else False
+    if html_output:
+        root,body = FrameText.start_page()
+    elif parquet_output:
+        df = None
+    if html_output and output:
+        outf = open(output,"w")
+    print("Output -> ",output)
     try:
         for frame_no,f in enumerate(proc.run()):
             ft = ocr_pin.send(f)
             if ft is not None:
-                if outf:
+                if parquet_output:
+                    if df is None:
+                        df = ft.to_df(frame_number=frame_no)
+                        print("Got ->",df)
+                    else:
+                        df =  pd.concat([df,ft.to_df(frame_number=frame_no)])
+                elif outf:
                     if html_output:
                         ft.render_page_block(body,frame_no)
                     else:
@@ -57,11 +69,17 @@ def execute_index_job(file:Path,
                 else:
                     print(ft.text_content())
     finally:
-        if outf and html_output:
-            outf.truncate()
-            outf.seek(0)
-            outf.write(ET.tostring(root,encoding="unicode", method="xml"))
-
+        if outf:
+            if html_output:
+                outf.truncate()
+                outf.seek(0)
+                outf.write(ET.tostring(root,encoding="unicode", method="xml"))
+        elif parquet_output:
+            if df is not None:
+                print("Writing ->",output)
+                df.to_parquet(output)
+            else:
+                print("Not Writing OUt ->",output)
 
 if __name__ == "__main__":
     app()
