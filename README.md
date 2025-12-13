@@ -139,6 +139,3 @@ yarn dev
 
 [Specify your license]
 
-## Author
-
-Dami <oomojola+github@gmail.com>
